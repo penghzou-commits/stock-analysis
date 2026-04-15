@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智选股 - A股多维度选股分析平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen" style="background-color: #030712;">
+    <!-- 顶部导航 -->
+    <nav id="main-nav" class="fixed top-0 left-0 right-0 z-50 bg-gray-900 bg-opacity-95 backdrop-filter border-b border-gray-800">
+        <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        <i class="ri-stock-line text-white text-xl"></i>
+                    </div>
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">智选股</span>
+                    <span class="text-xs text-gray-500 hidden sm:inline">A股多维度选股分析平台</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex items-center space-x-1 text-sm">
+                        <span class="nav-tab active" data-tab="screener">
+                            <i class="ri-filter-3-line mr-1"></i>智能选股
+                        </span>
+                        <span class="nav-tab" data-tab="market">
+                            <i class="ri-line-chart-line mr-1"></i>大盘行情
+                        </span>
+                        <span class="nav-tab" data-tab="sector">
+                            <i class="ri-layout-grid-line mr-1"></i>板块分析
+                        </span>
+                        <span class="nav-tab" data-tab="concept">
+                            <i class="ri-lightbulb-flash-line mr-1"></i>概念分析
+                        </span>
+                        <span class="nav-tab" data-tab="watchlist">
+                            <i class="ri-star-line mr-1"></i>自选股
+                        </span>
+                        <span class="nav-tab" data-tab="analysis">
+                            <i class="ri-pie-chart-line mr-1"></i>行业分析
+                        </span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="market-status" class="text-xs px-2 py-1 rounded-full bg-green-900 text-green-400">
+                            <i class="ri-radio-button-line animate-pulse mr-1"></i>交易中
+                        </span>
+                        <span id="current-time" class="text-xs text-gray-400 hidden sm:inline"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 移动端导航 -->
+        <div class="md:hidden flex border-t border-gray-800 overflow-x-auto">
+            <span class="mobile-tab active flex-1 text-center py-2 text-xs" data-tab="screener">
+                <i class="ri-filter-3-line block text-lg"></i>选股
+            </span>
+            <span class="mobile-tab flex-1 text-center py-2 text-xs" data-tab="market">
+                <i class="ri-line-chart-line block text-lg"></i>行情
+            </span>
+            <span class="mobile-tab flex-1 text-center py-2 text-xs" data-tab="sector">
+                <i class="ri-layout-grid-line block text-lg"></i>板块
+            </span>
+            <span class="mobile-tab flex-1 text-center py-2 text-xs" data-tab="concept">
+                <i class="ri-lightbulb-flash-line block text-lg"></i>概念
+            </span>
+            <span class="mobile-tab flex-1 text-center py-2 text-xs" data-tab="watchlist">
+                <i class="ri-star-line block text-lg"></i>自选
+            </span>
+            <span class="mobile-tab flex-1 text-center py-2 text-xs" data-tab="analysis">
+                <i class="ri-pie-chart-line block text-lg"></i>分析
+            </span>
+        </div>
+    </nav>
+
+    <!-- 大盘指数滚动条 -->
+    <div id="index-ticker" class="fixed left-0 right-0 z-40 bg-gray-900 border-b border-gray-800 overflow-hidden ticker-bar">
+        <div class="ticker-wrap">
+            <div class="ticker-content flex items-center space-x-8 py-2 px-4" id="ticker-items">
+                <!-- 动态填充 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <main class="main-content pb-8 max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- 智能选股面板 -->
+        <section id="panel-screener" class="tab-panel active">
+            <!-- 筛选条件区 -->
+            <div class="filter-panel bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                <div class="filter-header flex items-center justify-between cursor-pointer" id="filter-toggle-header">
+                    <h2 class="text-lg font-semibold flex items-center">
+                        <i class="ri-equalizer-line text-blue-400 mr-2"></i>多维度筛选条件
+                    </h2>
+                    <div class="filter-header-actions flex items-center space-x-2">
+                        <span id="data-source-info" class="text-xs text-gray-500 hidden sm:inline-flex items-center"></span>
+                        <button id="btn-quick-strategy" class="text-xs px-3 py-1.5 rounded-lg bg-purple-900 bg-opacity-50 text-purple-300 hover:bg-opacity-80 transition filter-action-btn">
+                            <i class="ri-magic-line mr-1"></i>快捷策略
+                        </button>
+                        <button id="btn-reset-filter" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 transition filter-action-btn">
+                            <i class="ri-refresh-line mr-1"></i>重置
+                        </button>
+                        <button id="btn-filter-toggle" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 transition flex items-center">
+                            <i class="ri-arrow-down-s-line mr-1 filter-toggle-icon transition-transform"></i><span class="filter-toggle-text">展开</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 可折叠的筛选内容区域 -->
+                <div id="filter-collapsible" class="filter-collapsible collapsed">
+
+                <!-- 快捷策略弹窗 -->
+                <div id="strategy-popup" class="hidden mb-5 p-4 rounded-xl bg-purple-900 bg-opacity-20 border border-purple-800">
+                    <p class="text-sm text-purple-300 mb-3"><i class="ri-lightbulb-line mr-1"></i>选择预设策略快速筛选：</p>
+                    <div class="flex flex-wrap gap-2" id="strategy-buttons">
+                        <!-- 动态填充 -->
+                    </div>
+                </div>
+
+                <!-- 筛选条件网格 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- 市场板块 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-building-line mr-1"></i>市场板块</label>
+                        <select id="filter-market" class="filter-select">
+                            <option value="">全部市场</option>
+                            <option value="sh_main">上证主板</option>
+                            <option value="sz_main">深证主板</option>
+                            <option value="cyb">创业板</option>
+                            <option value="kcb">科创板</option>
+                            <option value="bj">北交所</option>
+                        </select>
+                    </div>
+                    <!-- 行业分类 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-pie-chart-2-line mr-1"></i>行业分类</label>
+                        <select id="filter-industry" class="filter-select">
+                            <option value="">全部行业</option>
+                        </select>
+                    </div>
+                    <!-- 市值范围 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-money-cny-circle-line mr-1"></i>总市值</label>
+                        <select id="filter-marketcap" class="filter-select">
+                            <option value="">不限</option>
+                            <option value="mega">超大盘(>1000亿)</option>
+                            <option value="large">大盘(200-1000亿)</option>
+                            <option value="mid">中盘(50-200亿)</option>
+                            <option value="small">小盘(10-50亿)</option>
+                            <option value="micro">微盘(<10亿)</option>
+                        </select>
+                    </div>
+                    <!-- 市盈率 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-percent-line mr-1"></i>市盈率(PE)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-pe-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-pe-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 市净率 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-scales-line mr-1"></i>市净率(PB)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-pb-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-pb-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 涨跌幅 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-arrow-up-down-line mr-1"></i>今日涨跌幅(%)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-change-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-change-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 成交额 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-exchange-funds-line mr-1"></i>成交额(亿)</label>
+                        <select id="filter-volume" class="filter-select">
+                            <option value="">不限</option>
+                            <option value="high">大于10亿</option>
+                            <option value="mid">1-10亿</option>
+                            <option value="low">小于1亿</option>
+                        </select>
+                    </div>
+                    <!-- ROE -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-funds-line mr-1"></i>ROE(%)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-roe-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-roe-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 股息率 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-hand-coin-line mr-1"></i>股息率(%)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-dividend-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-dividend-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 营收增长 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-bar-chart-grouped-line mr-1"></i>营收增长率(%)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-revenue-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-revenue-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 净利润增长 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-line-chart-line mr-1"></i>净利润增长(%)</label>
+                        <div class="flex space-x-2">
+                            <input type="number" id="filter-profit-min" class="filter-input flex-1" placeholder="最小">
+                            <span class="text-gray-500 self-center">-</span>
+                            <input type="number" id="filter-profit-max" class="filter-input flex-1" placeholder="最大">
+                        </div>
+                    </div>
+                    <!-- 技术指标 -->
+                    <div class="filter-group">
+                        <label class="filter-label"><i class="ri-compass-3-line mr-1"></i>技术形态</label>
+                        <select id="filter-technical" class="filter-select">
+                            <option value="">不限</option>
+                            <option value="golden_cross">MACD金叉</option>
+                            <option value="above_ma20">站上20日均线</option>
+                            <option value="above_ma60">站上60日均线</option>
+                            <option value="volume_break">放量突破</option>
+                            <option value="oversold">超卖反弹</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 筛选按钮 -->
+                <div class="filter-actions mt-5 flex items-center justify-between">
+                    <div class="filter-actions-left flex items-center space-x-3">
+                        <button id="btn-screen" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-medium hover:from-blue-500 hover:to-purple-500 transition-all shadow-lg shadow-blue-900/30">
+                            <i class="ri-search-line mr-1"></i>开始筛选
+                        </button>
+                        <span id="result-count" class="text-sm text-gray-400"></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="btn-export" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 transition hidden">
+                            <i class="ri-download-line mr-1"></i>导出结果
+                        </button>
+                    </div>
+                </div>
+
+                </div><!-- 关闭 filter-collapsible -->
+            </div>
+
+            <!-- 筛选结果表格 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm table-fixed">
+                        <thead>
+                            <tr class="bg-gray-800 bg-opacity-50">
+                                <th class="stock-th text-center" style="width:48px;"><input type="checkbox" id="select-all" class="accent-blue-500"></th>
+                                <th class="stock-th sortable" style="width:130px;" data-sort="code">代码 <i class="ri-arrow-up-down-line text-gray-600"></i></th>
+                                <th class="stock-th sortable" style="width:100px;" data-sort="name">名称</th>
+                                <th class="stock-th sortable text-right" style="width:90px;" data-sort="price">最新价</th>
+                                <th class="stock-th sortable text-right" style="width:100px;" data-sort="change">涨跌幅</th>
+                                <th class="stock-th sortable text-right hidden md:table-cell" style="width:90px;" data-sort="volume">成交额</th>
+                                <th class="stock-th sortable text-right hidden lg:table-cell" style="width:90px;" data-sort="marketcap">总市值</th>
+                                <th class="stock-th sortable text-right hidden lg:table-cell" style="width:80px;" data-sort="pe">PE(TTM)</th>
+                                <th class="stock-th sortable text-right hidden xl:table-cell" style="width:70px;" data-sort="pb">PB</th>
+                                <th class="stock-th sortable text-right hidden xl:table-cell" style="width:70px;" data-sort="roe">ROE</th>
+                                <th class="stock-th text-center" style="width:56px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body">
+                            <!-- 动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- 分页 -->
+                <div class="flex items-center justify-between px-4 py-3 border-t border-gray-800">
+                    <span id="page-info" class="text-xs text-gray-500"></span>
+                    <div class="flex items-center space-x-1" id="pagination">
+                        <!-- 动态填充 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 大盘行情面板 -->
+        <section id="panel-market" class="tab-panel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="lg:col-span-2">
+                    <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-semibold"><i class="ri-line-chart-line text-blue-400 mr-2"></i>大盘走势</h2>
+                            <div class="flex space-x-1" id="chart-period-btns">
+                                <button class="chart-period-btn active" data-period="1d">日K</button>
+                                <button class="chart-period-btn" data-period="1w">周K</button>
+                                <button class="chart-period-btn" data-period="1m">月K</button>
+                                <button class="chart-period-btn" data-period="min">分时</button>
+                            </div>
+                        </div>
+                        <div id="market-chart" class="w-full" style="height:400px;"></div>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <!-- 涨跌分布 -->
+                    <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                        <h3 class="text-sm font-semibold mb-4"><i class="ri-bar-chart-line text-yellow-400 mr-2"></i>今日涨跌分布</h3>
+                        <div id="distribution-chart" style="height:200px;"></div>
+                        <div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
+                            <div class="p-2 rounded-lg bg-red-900 bg-opacity-20">
+                                <div class="text-red-400 font-bold text-lg" id="up-count">--</div>
+                                <div class="text-gray-500">上涨</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-800">
+                                <div class="text-gray-300 font-bold text-lg" id="flat-count">--</div>
+                                <div class="text-gray-500">平盘</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-green-900 bg-opacity-20">
+                                <div class="text-green-400 font-bold text-lg" id="down-count">--</div>
+                                <div class="text-gray-500">下跌</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 资金流向 -->
+                    <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                        <h3 class="text-sm font-semibold mb-4"><i class="ri-funds-line text-green-400 mr-2"></i>主力资金流向</h3>
+                        <div id="fund-flow-chart" style="height:180px;"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- 板块热力图 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="ri-fire-line text-orange-400 mr-2"></i>板块热力图</h2>
+                <div id="heatmap-container" class="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-1.5">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 板块分析面板 -->
+        <section id="panel-sector" class="tab-panel hidden">
+            <!-- 板块总览卡片 -->
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6" id="sector-overview-cards">
+                <!-- 动态填充 -->
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- 板块涨跌排行 -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-bar-chart-horizontal-line text-blue-400 mr-2"></i>板块涨跌排行</h2>
+                    <div id="sector-rank-chart" style="height:350px;"></div>
+                </div>
+                <!-- 板块资金流向 -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-exchange-funds-line text-green-400 mr-2"></i>板块资金流向</h2>
+                    <div id="sector-flow-chart" style="height:350px;"></div>
+                </div>
+            </div>
+
+            <!-- 板块市值占比 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-donut-chart-line text-purple-400 mr-2"></i>板块市值占比</h2>
+                    <div id="sector-pie-chart" style="height:350px;"></div>
+                </div>
+                <!-- 板块涨跌家数对比 -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-bar-chart-grouped-line text-orange-400 mr-2"></i>板块涨跌家数对比</h2>
+                    <div id="sector-updown-chart" style="height:350px;"></div>
+                </div>
+            </div>
+
+            <!-- 板块成分股详情 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold"><i class="ri-list-check-2 text-cyan-400 mr-2"></i>板块成分股</h2>
+                    <select id="sector-detail-select" class="filter-select w-40">
+                        <!-- 动态填充 -->
+                    </select>
+                </div>
+                <div id="sector-stocks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 概念分析面板 -->
+        <section id="panel-concept" class="tab-panel hidden">
+            <!-- 热门概念标签云 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="ri-price-tag-3-line text-pink-400 mr-2"></i>热门概念标签</h2>
+                <div id="concept-tags" class="flex flex-wrap gap-2">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- 概念涨跌排行 -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-bar-chart-horizontal-line text-red-400 mr-2"></i>概念涨跌排行</h2>
+                    <div id="concept-rank-chart" style="height:400px;"></div>
+                </div>
+                <!-- 概念资金流向 -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-funds-box-line text-yellow-400 mr-2"></i>概念资金流向TOP10</h2>
+                    <div id="concept-flow-chart" style="height:400px;"></div>
+                </div>
+            </div>
+
+            <!-- 概念热力图 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="ri-fire-line text-orange-400 mr-2"></i>概念热力图</h2>
+                <div id="concept-heatmap" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+
+            <!-- 概念成分股详情 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold"><i class="ri-list-check-2 text-cyan-400 mr-2"></i>概念成分股</h2>
+                    <select id="concept-detail-select" class="filter-select w-48">
+                        <!-- 动态填充 -->
+                    </select>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-800 bg-opacity-50">
+                                <th class="stock-th" style="width:100px;">代码</th>
+                                <th class="stock-th" style="width:100px;">名称</th>
+                                <th class="stock-th text-right" style="width:90px;">最新价</th>
+                                <th class="stock-th text-right" style="width:100px;">涨跌幅</th>
+                                <th class="stock-th text-right hidden md:table-cell" style="width:90px;">成交额</th>
+                                <th class="stock-th text-right hidden lg:table-cell" style="width:90px;">总市值</th>
+                                <th class="stock-th hidden lg:table-cell" style="width:120px;">所属概念</th>
+                            </tr>
+                        </thead>
+                        <tbody id="concept-stocks-tbody">
+                            <!-- 动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 自选股面板 -->
+        <section id="panel-watchlist" class="tab-panel hidden">
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold"><i class="ri-star-line text-yellow-400 mr-2"></i>我的自选股</h2>
+                    <div class="flex items-center space-x-2">
+                        <div class="relative">
+                            <input type="text" id="add-stock-input" class="filter-input pl-8 w-48" placeholder="输入代码/名称添加...">
+                            <i class="ri-add-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        </div>
+                        <div id="search-suggestions" class="absolute mt-1 w-48 bg-gray-800 rounded-lg border border-gray-700 shadow-xl hidden z-50 max-h-48 overflow-y-auto">
+                        </div>
+                    </div>
+                </div>
+                <div id="watchlist-empty" class="text-center py-16 text-gray-500 hidden">
+                    <i class="ri-star-line text-4xl mb-3 block"></i>
+                    <p>暂无自选股</p>
+                    <p class="text-xs mt-1">在选股结果中点击 ⭐ 添加</p>
+                </div>
+                <div id="watchlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+            <!-- 自选股对比 -->
+            <div id="watchlist-compare" class="bg-gray-900 rounded-2xl border border-gray-800 p-6 hidden">
+                <h3 class="text-sm font-semibold mb-4"><i class="ri-contrast-line text-blue-400 mr-2"></i>自选股走势对比</h3>
+                <div id="compare-chart" style="height:350px;"></div>
+            </div>
+        </section>
+
+        <!-- 行业分析面板 -->
+        <section id="panel-analysis" class="tab-panel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-pie-chart-line text-purple-400 mr-2"></i>行业涨跌排行</h2>
+                    <div id="industry-rank-chart" style="height:400px;"></div>
+                </div>
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="ri-bubble-chart-line text-cyan-400 mr-2"></i>行业估值气泡图</h2>
+                    <div id="industry-bubble-chart" style="height:400px;"></div>
+                </div>
+            </div>
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="ri-bar-chart-2-line text-green-400 mr-2"></i>行业资金流入TOP10</h2>
+                <div id="industry-flow-chart" style="height:350px;"></div>
+            </div>
+            <!-- 行业龙头股 -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="ri-vip-crown-line text-yellow-400 mr-2"></i>各行业龙头股</h2>
+                <div id="industry-leaders" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 股票详情弹窗 -->
+    <div id="stock-detail-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-60" id="modal-overlay"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-gray-900 border-l border-gray-800 overflow-y-auto transform translate-x-full transition-transform duration-300" id="modal-content">
+            <div class="sticky top-0 bg-gray-900 border-b border-gray-800 p-4 flex items-center justify-between z-10">
+                <div>
+                    <h3 id="detail-name" class="text-lg font-bold"></h3>
+                    <span id="detail-code" class="text-xs text-gray-500"></span>
+                </div>
+                <button id="modal-close" class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center hover:bg-gray-700 transition">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-6" id="detail-body">
+                <!-- 动态填充 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="border-t border-gray-800 py-6 mt-8">
+        <div class="max-w-screen-2xl mx-auto px-4 text-center">
+            <p class="text-xs text-gray-500 mb-2">数据来源：腾讯财经/新浪财经实时行情API · 行情数据每30秒自动刷新 · 数据仅供参考，不构成投资建议</p>
+            <p>由 <a href="https://with.woa.com/" style="color: #8A2BE2;" target="_blank">With</a> 通过自然语言生成</p>
+        </div>
+    </footer>
+
+    <!-- ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
